@@ -1,0 +1,45 @@
+"""Simple Anthropic chat — run and type messages to chat with Claude."""
+import os
+import sys
+import warnings
+warnings.filterwarnings("ignore", category=DeprecationWarning)
+
+from dotenv import load_dotenv
+load_dotenv()
+
+import truststore
+truststore.inject_into_ssl()
+
+import anthropic
+
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+MODEL = "claude-haiku-4-5"
+
+
+def chat() -> None:
+    client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY"))
+    messages: list[dict] = []
+    print(f"Chat with {MODEL} (type 'exit' to quit)")
+    print("-" * 50)
+    while True:
+        try:
+            user = input("\nYou: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            break
+        if not user or user.lower() in ("exit", "quit"):
+            break
+        messages.append({"role": "user", "content": user})
+        response = client.messages.create(
+            model=MODEL,
+            max_tokens=4096,
+            messages=messages,
+        )
+        reply = "".join(b.text for b in response.content if getattr(b, "type", None) == "text")
+        messages.append({"role": "assistant", "content": reply})
+        print(f"\nAgent: {reply}")
+    print("Goodbye!")
+
+
+if __name__ == "__main__":
+    chat()
